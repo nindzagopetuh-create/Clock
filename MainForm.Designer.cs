@@ -116,9 +116,8 @@
 
 		}
 
-		#endregion
-
-		private System.Windows.Forms.Label labelTime;
+        #endregion
+        private System.Windows.Forms.Label labelTime;
 		private System.Windows.Forms.Timer timer;
 		private System.Windows.Forms.CheckBox cbShowDate;
 		private System.Windows.Forms.CheckBox cbShowWeekday;
@@ -126,5 +125,6 @@
 		private System.Windows.Forms.NotifyIcon notifyIcon;
 
 	}
+
 }
 
