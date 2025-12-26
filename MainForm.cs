@@ -12,84 +12,25 @@ namespace Clock
 {
     public partial class MainForm : Form
     {
-        private ContextMenuStrip contextMenu;
-
+        FontDialog fontDialog;
+        ColorDialog foregroundColorDialog;
+        ColorDialog backgroundColorDialog;
         public MainForm()
         {
             InitializeComponent();
+            this.StartPosition = FormStartPosition.Manual;
+            this.Location = new Point
+                (
+                    Screen.PrimaryScreen.Bounds.Width - this.Width,
+                    50
+                );
             this.MaximizeBox = false;
             this.MinimizeBox = false;
-
-            // Создание контекстного меню
-            CreateContextMenu();
-
-            // Установка контекстного меню для формы и метки
-            this.labelTime.ContextMenuStrip = contextMenu;
-            this.notifyIcon.ContextMenuStrip = contextMenu;
-
-            this.cbShowDate.CheckedChanged += cbShowDate_CheckedChanged;
-            this.cbShowWeekday.CheckedChanged += cbShowWeekday_CheckedChanged;
-            // Запуск в правом верхнем углу
-            MoveToTopRight();
+            SetVisibility(false);
+            fontDialog = new FontDialog();
+            foregroundColorDialog = new ColorDialog();
+            backgroundColorDialog = new ColorDialog();
         }
-
-        private void CreateContextMenu()
-        {
-            contextMenu = new ContextMenuStrip();
-
-            // Пункты меню
-            ToolStripMenuItem showDateItem = new ToolStripMenuItem("Показывать дату");
-            showDateItem.CheckOnClick = true;
-            showDateItem.Checked = cbShowDate.Checked;
-            showDateItem.Click += (s, e) => cbShowDate.Checked = showDateItem.Checked;
-
-            ToolStripMenuItem showWeekdayItem = new ToolStripMenuItem("Показывать день недели");
-            showWeekdayItem.CheckOnClick = true;
-            showWeekdayItem.Checked = cbShowWeekday.Checked;
-            showWeekdayItem.Click += (s, e) => cbShowWeekday.Checked = showWeekdayItem.Checked;
-
-            ToolStripMenuItem showControlsItem = new ToolStripMenuItem("Показать элементы управления");
-            showControlsItem.Click += (s, e) => SetVisibility(true);
-
-            ToolStripMenuItem hideControlsItem = new ToolStripMenuItem("Скрыть элементы управления");
-            hideControlsItem.Click += (s, e) => SetVisibility(false);
-
-            ToolStripMenuItem topMostItem = new ToolStripMenuItem("Поверх всех окон");
-            topMostItem.CheckOnClick = true;
-            topMostItem.Checked = this.TopMost;
-            topMostItem.Click += (s, e) => this.TopMost = topMostItem.Checked;
-
-            ToolStripMenuItem exitItem = new ToolStripMenuItem("Выход");
-            exitItem.Click += (s, e) => Application.Exit();
-
-            // Добавление пунктов в меню
-            contextMenu.Items.AddRange(new ToolStripItem[] {
-                showDateItem,
-                showWeekdayItem,
-                new ToolStripSeparator(),
-                showControlsItem,
-                hideControlsItem,
-                new ToolStripSeparator(),
-                topMostItem,
-                new ToolStripSeparator(),
-                exitItem
-            });
-        }
-
-        private void MoveToTopRight()
-        {
-            // Получаем размеры экрана
-            Screen screen = Screen.PrimaryScreen;
-            Rectangle workingArea = screen.WorkingArea;
-
-            // Устанавливаем позицию в правом верхнем углу
-            this.StartPosition = FormStartPosition.Manual;
-            this.Location = new Point(
-                workingArea.Right - this.Width,
-                workingArea.Top
-            );
-        }
-
         void SetVisibility(bool visible)
         {
             cbShowDate.Visible = visible;
@@ -98,14 +39,7 @@ namespace Clock
             this.ShowInTaskbar = visible;
             this.FormBorderStyle = visible ? FormBorderStyle.FixedSingle : FormBorderStyle.None;
             this.TransparencyKey = visible ? Color.Empty : this.BackColor;
-
-            // Если показываем элементы управления, убедимся что окно не скрыто за границами
-            if (visible)
-            {
-                MoveToTopRight();
-            }
         }
-
         private void timer_Tick(object sender, EventArgs e)
         {
             labelTime.Text = DateTime.Now.ToString
@@ -119,79 +53,68 @@ namespace Clock
                 labelTime.Text += $"\n{DateTime.Now.DayOfWeek}";
 
             notifyIcon.Text = labelTime.Text;
-
-            // Обновляем чекбоксы в контекстном меню
-            UpdateContextMenuChecks();
-        }
-
-        private void UpdateContextMenuChecks()
-        {
-            // Обновляем состояние чекбоксов в контекстном меню
-            foreach (ToolStripMenuItem item in contextMenu.Items)
-            {
-                if (item.Text == "Показывать дату")
-                    item.Checked = cbShowDate.Checked;
-                else if (item.Text == "Показывать день недели")
-                    item.Checked = cbShowWeekday.Checked;
-                else if (item.Text == "Поверх всех окон")
-                    item.Checked = this.TopMost;
-            }
-        }
-
-        private void cbShowDate_CheckedChanged(object sender, EventArgs e)
-        {
-            UpdateContextMenuChecks();
-        }
-
-        private void cbShowWeekday_CheckedChanged(object sender, EventArgs e)
-        {
-            UpdateContextMenuChecks();
         }
 
         private void btnHideControls_Click(object sender, EventArgs e)
         {
-            SetVisibility(false);
+            SetVisibility(tsmiShowControls.Checked = false);
         }
 
-        private void labelTime_MouseHover(object sender, EventArgs e)
-        {
-            SetVisibility(true);
-        }
+        //private void labelTime_MouseHover(object sender, EventArgs e)
+        //{
+        //	SetVisibility(true);
+        //}
 
         private void notifyIcon_DoubleClick(object sender, EventArgs e)
         {
-            this.TopMost = true;
-            this.TopMost = false;
-        }
-
-        // Обработка нажатия правой кнопки мыши на форме
-        protected override void OnMouseDown(MouseEventArgs e)
-        {
-            base.OnMouseDown(e);
-
-            if (e.Button == MouseButtons.Right)
+            if (!TopMost)
             {
-                // Показываем контекстное меню
-                contextMenu.Show(this, e.Location);
+                this.TopMost = true;
+                this.TopMost = false;
             }
         }
 
-        // При изменении размера экрана обновляем позицию
-        protected override void OnLocationChanged(EventArgs e)
-        {
-            base.OnLocationChanged(e);
+        private void tsmiTopmost_Click(object sender, EventArgs e) => this.TopMost = tsmiTopmost.Checked;
 
-            // Если окно переместили, можем запомнить это положение
-            // или принудительно вернуть в правый верхний угол
-            // Раскомментируйте следующую строку, если хотите всегда держать окно в правом верхнем углу
-            // MoveToTopRight();
+        private void tsmiShowControls_CheckedChanged(object sender, EventArgs e)
+        {
+            SetVisibility((sender as ToolStripMenuItem).Checked);
+            //Sender - это отправитель события (Control, который прислал событие).
+            //Если на элемент окна (Control) воздействует пользователь при помощи клавиатуры или мыши,
+            //этот Control отправляет событие свему родителю,
+            //а родитель может обраьатывать, или не обрабатывать это событие.
         }
 
-        // Обработка изменения размеров экрана
-        protected override void OnResizeEnd(EventArgs e)
+        private void tsmiShowDate_CheckedChanged(object sender, EventArgs e) => cbShowDate.Checked = tsmiShowDate.Checked;
+
+        private void cbShowDate_CheckedChanged(object sender, EventArgs e) => tsmiShowDate.Checked = cbShowDate.Checked;
+
+        private void tsmiShowWeekday_CheckedChanged(object sender, EventArgs e) => cbShowWeekday.Checked = tsmiShowWeekday.Checked;
+
+        private void cbShowWeekday_CheckedChanged(object sender, EventArgs e) => tsmiShowWeekday.Checked = cbShowWeekday.Checked;
+
+        private void tsmiQuit_Click(object sender, EventArgs e) => this.Close();
+
+        private void tsmiForegroundColor_Click(object sender, EventArgs e)
         {
-            base.OnResizeEnd(e);
-            MoveToTopRight();
+            foregroundColorDialog.ShowDialog();
+            labelTime.ForeColor = foregroundColorDialog.Color;
+        }
+
+        private void tsmiBackgroundColor_Click(object sender, EventArgs e)
+        {
+            backgroundColorDialog.ShowDialog();
+            labelTime.BackColor = backgroundColorDialog.Color;
+        }
+
+        private void tsmiFont_Click(object sender, EventArgs e)
+        {
+            fontDialog.Location = new Point
+                (
+                    this.Location.X - fontDialog.Width - 10,
+                    this.Location.Y
+                );
+            fontDialog.ShowDialog();
         }
     }
 }
